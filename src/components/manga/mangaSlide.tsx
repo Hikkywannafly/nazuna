@@ -1,5 +1,7 @@
 "use client"
 
+import WideContainer from "@/components/layout/wideLayout"
+import TagItem from "@/components/shared/tag"
 import { AspectRatio } from "@/components/ui/aspect-ratio"
 import { Button } from "@/components/ui/button"
 import { FadeCarousel, useCarousel } from "@/components/ui/carousel"
@@ -13,8 +15,6 @@ import { ChevronLeft, ChevronRight } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
 import { useState } from "react"
-import WideContainer from "./layout/wideLayout"
-import TagItem from "./shared/tag"
 
 interface MangaSlideProps {
   manga: Media

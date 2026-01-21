@@ -1,5 +1,5 @@
 import { sourceInfo } from "@/constants/sources";
-import { CuuTruyenParser } from "@/provider/CuuTruyen/CuuTruyenPasrer";
+import { CuuTruyenParser } from "@/provider/CuuTruyen/CuuTruyenParser";
 import { type NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {

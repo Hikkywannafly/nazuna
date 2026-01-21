@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Nunito } from "next/font/google";
 
-import { ThemeProvider } from "@/components/theme";
+import { ThemeProvider } from "@/components/ui/theme";
 import { AnilistContextProvider } from "@/context/useAnilist";
 import { OpenGraph } from "@/lib/og";
 import { Analytics } from "@vercel/analytics/react";

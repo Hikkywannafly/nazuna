@@ -1,1 +1,2 @@
-export { default as MangaCarousel } from "./mangaSlide";
+export { default as MangaCarousel } from "./manga/mangaSlide";
+
