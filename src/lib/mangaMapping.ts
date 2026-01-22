@@ -1,4 +1,4 @@
-import { createBrowserClient } from "@/lib/supabase";
+import { createClient } from "@/lib/supabase/client";
 import type { MangaMapping } from "@/provider/core";
 
 /**
@@ -8,7 +8,7 @@ export async function getCachedMapping(
   anilistId: number,
   sourceName: string,
 ): Promise<MangaMapping | null> {
-  const supabase = createBrowserClient();
+  const supabase = createClient();
 
   const { data, error } = await supabase
     .from("manga_mappings")
@@ -35,7 +35,7 @@ export async function getCachedMapping(
 export async function getAllMappings(
   anilistId: number,
 ): Promise<MangaMapping[]> {
-  const supabase = createBrowserClient();
+  const supabase = createClient();
 
   const { data, error } = await supabase
     .from("manga_mappings")
@@ -44,13 +44,13 @@ export async function getAllMappings(
 
   if (error || !data) return [];
 
-  return data.map((row) => ({
-    anilistId: row.anilist_id,
-    sourceName: row.source_name,
-    sourceId: row.source_id,
-    sourceSlug: row.source_slug,
-    title: row.title,
-    confidence: row.confidence,
+  return data.map((row: Record<string, unknown>) => ({
+    anilistId: row.anilist_id as number,
+    sourceName: row.source_name as string,
+    sourceId: row.source_id as string,
+    sourceSlug: row.source_slug as string | undefined,
+    title: row.title as string | undefined,
+    confidence: row.confidence as number,
   }));
 }
 
@@ -58,7 +58,7 @@ export async function getAllMappings(
  * Save mapping to database (upsert)
  */
 export async function saveMapping(mapping: MangaMapping): Promise<boolean> {
-  const supabase = createBrowserClient();
+  const supabase = createClient();
 
   const { error } = await supabase.from("manga_mappings").upsert(
     {
@@ -84,7 +84,7 @@ export async function deleteMapping(
   anilistId: number,
   sourceName: string,
 ): Promise<boolean> {
-  const supabase = createBrowserClient();
+  const supabase = createClient();
 
   const { error } = await supabase
     .from("manga_mappings")
@@ -102,7 +102,7 @@ export async function confirmMapping(
   anilistId: number,
   sourceName: string,
 ): Promise<boolean> {
-  const supabase = createBrowserClient();
+  const supabase = createClient();
 
   const { error } = await supabase
     .from("manga_mappings")

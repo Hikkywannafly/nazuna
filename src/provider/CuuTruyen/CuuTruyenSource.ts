@@ -28,15 +28,21 @@ export class CuuTruyenSource implements IMangaSource {
 
   async search(query: string, _page = 1): Promise<SourceSearchResult[]> {
     try {
-      const results = await this.parser.getChapterList(query);
-      return results.map((item) => ({
-        id: item.id,
-        slug: item.url?.replace("/api/v2/mangas/", ""),
-        title: item.title,
-        altTitles: [],
-        coverUrl: item.coverUrl || null,
-      }));
-    } catch {
+      // Use searchMangaID which returns UManga with full details
+      const result = await this.parser.searchMangaID(query);
+      if (!result) return [];
+
+      return [
+        {
+          id: result.id,
+          slug: result.sources?.[0]?.sourceId,
+          title: result.title,
+          altTitles: result.altTitles || [],
+          coverUrl: result.coverUrl,
+        },
+      ];
+    } catch (error) {
+      console.error("[CuuTruyenSource] Search error:", error);
       return [];
     }
   }
@@ -45,17 +51,20 @@ export class CuuTruyenSource implements IMangaSource {
     queries: string[],
   ): Promise<SourceSearchResult | null> {
     for (const query of queries) {
-      if (!query || query.length < 2) continue;
-
-      try {
-        const results = await this.search(query);
-        if (results.length > 0) {
-          const bestMatch = findBestMatch(queries, results, 0.5);
-          if (bestMatch) return bestMatch;
-          // If no good fuzzy match, return first result
-          return results[0];
+      if (!query || query.length < 2) {
+        // Skip invalid queries
+      } else {
+        try {
+          const results = await this.search(query);
+          if (results.length > 0) {
+            const bestMatch = findBestMatch(queries, results, 0.5);
+            if (bestMatch) return bestMatch;
+            return results[0];
+          }
+        } catch {
+          // Continue to next variant
         }
-      } catch {}
+      }
     }
     return null;
   }
