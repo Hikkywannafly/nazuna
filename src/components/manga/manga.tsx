@@ -62,9 +62,8 @@ export const Manga = memo(function Manga(props: MangaProps) {
     manga?.title?.userPreferred || "",
     viTitles[1] ? viTitles[1] : viTitles[0],
   );
-  const { data: hangTruyenData, isLoading: hangTruyenLoading } = useHangTruyenData(
-    manga?.title?.userPreferred || ""
-  );
+  const { data: hangTruyenData, isLoading: hangTruyenLoading } =
+    useHangTruyenData(manga?.title?.userPreferred || "");
   // const [prefetchedChapters, setPrefetchedChapters] = useState<Record<string, UPage[]>>({});
 
   // const prefetchChapters = useCallback(async () => {
@@ -190,7 +189,6 @@ export const Manga = memo(function Manga(props: MangaProps) {
         chapters: truyenQQData.chapters || [],
         loading: truyenQQLoading,
       },
-
     ],
     [
       cuuTruyenData.chapters,

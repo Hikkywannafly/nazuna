@@ -164,7 +164,6 @@ export const getMediaDetails = async (
 
       mangaList = englishData?.data ?? [];
     }
-
   } catch (error) {
     console.error("Lỗi khi fetch MangaDex:", error);
   }

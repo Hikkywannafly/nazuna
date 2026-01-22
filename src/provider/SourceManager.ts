@@ -24,7 +24,7 @@ export async function fetchChapterPages(
       );
     case "source3": // HangTruyen
       return await fetchApi<UPage[]>(
-        `/api/hangtruyen/chapter?name=${(chapterId)}`,
+        `/api/hangtruyen/chapter?name=${chapterId}`,
       );
     default:
       return [];
