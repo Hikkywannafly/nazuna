@@ -1,94 +1,194 @@
-// import { MERGE_STRATEGY, SOURCE_CONFIGS } from "@/constants/sources"
-// import { SourceManager } from "@/provider/SourceManager"
-// import useSWR from "swr"
+import { getCachedMapping, saveMapping } from "@/lib/mangaMapping";
+import { generateTitleVariants } from "@/lib/titleMatcher";
+import type { Media } from "@/types/anilist";
+import type { UChapter, UManga, UPage } from "@/types/manga";
+import useSWR from "swr";
 
-// const sourceManager = new SourceManager(SOURCE_CONFIGS, MERGE_STRATEGY)
+const fetcher = async (url: string) => {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("Failed to fetch");
+  const json = await res.json();
+  return json.data;
+};
 
-// interface UseMangaSourcesOptions {
-//     enabled?: boolean
-//     revalidateOnFocus?: boolean
-// }
+interface UseMangaSourceOptions {
+  enabled?: boolean;
+  revalidateOnFocus?: boolean;
+}
 
-// export function useMangaSources(mangaName: string | null, options: UseMangaSourcesOptions = {}) {
-//     const { enabled = true, revalidateOnFocus = false } = options
+/**
+ * Search manga from a specific source using Anilist data
+ * Automatically handles title variants and caching
+ */
+export function useMangaFromSource(
+  anilistData: Media | null,
+  sourceId: string,
+  options: UseMangaSourceOptions = {},
+) {
+  const { enabled = true, revalidateOnFocus = false } = options;
 
-//     const fetcher = async (name: string) => {
-//         if (!name) return { sources: [], merged: null }
-//         // Tùy vào logic của bạn, có thể là searchMangaID hoặc method khác
-//         const sources = await sourceManager.searchMangaID(name)
-//         // Nếu có merge logic, bạn có thể merge ở đây
-//         return { sources, merged: null }
-//     }
+  const { data, error, isLoading, mutate } = useSWR(
+    enabled && anilistData ? `manga:${sourceId}:${anilistData.id}` : null,
+    async () => {
+      if (!anilistData) return null;
 
-//     const { data, error, isLoading, mutate } = useSWR(
-//         enabled && mangaName ? `manga-sources:${mangaName}` : null,
-//         () => fetcher(mangaName!),
-//         {
-//             revalidateOnFocus,
-//             dedupingInterval: 60000, // 1 minute
-//             errorRetryCount: 2,
-//             errorRetryInterval: 5000,
-//         },
-//     )
+      // 1. Check cached mapping first
+      const cached = await getCachedMapping(anilistData.id, sourceId);
+      if (cached) {
+        // Fetch details using cached sourceId
+        const detailsRes = await fetch(
+          `/api/manga/${sourceId}/details?id=${encodeURIComponent(cached.sourceId)}`,
+        );
+        if (detailsRes.ok) {
+          const json = await detailsRes.json();
+          return json.data as UManga;
+        }
+      }
 
-//     return {
-//         sources: data?.sources || [],
-//         mergedData: data?.merged || null,
-//         isLoading,
-//         error,
-//         refetch: mutate,
-//     }
-// }
+      // 2. Generate title variants for search
+      const titleData = {
+        title: {
+          romaji: anilistData.title?.romaji ?? undefined,
+          english: anilistData.title?.english ?? undefined,
+          native: anilistData.title?.native ?? undefined,
+          userPreferred: anilistData.title?.userPreferred ?? undefined,
+        },
+        synonyms: anilistData.synonyms as string[] | undefined,
+        translations: anilistData.translations as
+          | Array<{ vi?: string }>
+          | undefined,
+      };
+      const variants = generateTitleVariants(titleData);
 
-// // Hook riêng cho từng source nếu cần
-// export function useMangaFromSource(mangaId: string | null, sourceName: string, options: UseMangaSourcesOptions = {}) {
-//     const { enabled = true, revalidateOnFocus = false } = options
+      // 3. Try searching with each variant
+      for (const query of variants) {
+        if (!query || query.length < 2) {
+          // Skip invalid queries
+        } else {
+          try {
+            const searchRes = await fetch(
+              `/api/manga/${sourceId}/search?q=${encodeURIComponent(query)}`,
+            );
+            if (searchRes.ok) {
+              const searchJson = await searchRes.json();
+              const results = searchJson.data || [];
 
-//     const fetcher = async (id: string, source: string) => {
-//         // Tùy vào logic, có thể cần method khác
-//         return await sourceManager.getChapters(id, source)
-//     }
+              if (results.length > 0) {
+                const firstResult = results[0];
 
-//     const { data, error, isLoading, mutate } = useSWR(
-//         enabled && mangaId ? `manga-source:${sourceName}:${mangaId}` : null,
-//         () => fetcher(mangaId!, sourceName),
-//         {
-//             revalidateOnFocus,
-//             dedupingInterval: 60000,
-//             errorRetryCount: 2,
-//         },
-//     )
+                // 4. Cache successful mapping
+                await saveMapping({
+                  anilistId: anilistData.id,
+                  sourceName: sourceId,
+                  sourceId: firstResult.id,
+                  sourceSlug: firstResult.slug,
+                  title: firstResult.title,
+                  confidence: 0.8, // Auto-matched
+                });
 
-//     return {
-//         data: data || null,
-//         isLoading,
-//         error,
-//         refetch: mutate,
-//     }
-// }
+                // 5. Fetch full details
+                const detailsRes = await fetch(
+                  `/api/manga/${sourceId}/details?id=${encodeURIComponent(firstResult.slug || firstResult.id)}`,
+                );
+                if (detailsRes.ok) {
+                  const detailsJson = await detailsRes.json();
+                  return detailsJson.data as UManga;
+                }
+              }
+            }
+          } catch {
+            // Continue to next variant on error
+          }
+        }
+      }
 
-// // Hook cho chapter pages
-// export function useChapterPages(chapterId: string | null, sourceName: string, options: UseMangaSourcesOptions = {}) {
-//     const { enabled = true, revalidateOnFocus = false } = options
+      return null;
+    },
+    {
+      revalidateOnFocus,
+      dedupingInterval: 60000,
+      errorRetryCount: 2,
+    },
+  );
 
-//     const fetcher = async (id: string, source: string) => {
-//         return await sourceManager.getPages(id, source)
-//     }
+  return {
+    data: data || null,
+    isLoading,
+    error,
+    refetch: mutate,
+  };
+}
 
-//     const { data, error, isLoading, mutate } = useSWR(
-//         enabled && chapterId ? `chapter-pages:${sourceName}:${chapterId}` : null,
-//         () => fetcher(chapterId!, sourceName),
-//         {
-//             revalidateOnFocus,
-//             dedupingInterval: 300000, // 5 minutes
-//             errorRetryCount: 1,
-//         },
-//     )
+/**
+ * Get chapter list for a manga from a specific source
+ */
+export function useChapterList(
+  sourceId: string,
+  mangaId: string | null,
+  options: UseMangaSourceOptions = {},
+) {
+  const { enabled = true, revalidateOnFocus = false } = options;
 
-//     return {
-//         pages: data || [],
-//         isLoading,
-//         error,
-//         refetch: mutate,
-//     }
-// }
+  const { data, error, isLoading, mutate } = useSWR<UChapter[]>(
+    enabled && mangaId
+      ? `/api/manga/${sourceId}/chapters?id=${encodeURIComponent(mangaId)}`
+      : null,
+    fetcher,
+    {
+      revalidateOnFocus,
+      dedupingInterval: 60000,
+    },
+  );
+
+  return {
+    chapters: data || [],
+    isLoading,
+    error,
+    refetch: mutate,
+  };
+}
+
+/**
+ * Get pages for a chapter from a specific source
+ */
+export function useChapterPages(
+  sourceId: string,
+  chapterId: string | null,
+  options: UseMangaSourceOptions = {},
+) {
+  const { enabled = true, revalidateOnFocus = false } = options;
+
+  const { data, error, isLoading, mutate } = useSWR<UPage[]>(
+    enabled && chapterId
+      ? `/api/manga/${sourceId}/pages?id=${encodeURIComponent(chapterId)}`
+      : null,
+    fetcher,
+    {
+      revalidateOnFocus,
+      dedupingInterval: 300000, // 5 minutes
+    },
+  );
+
+  return {
+    pages: data || [],
+    isLoading,
+    error,
+    refetch: mutate,
+  };
+}
+
+/**
+ * Get list of available sources
+ */
+export function useSourceList() {
+  const { data, error, isLoading } = useSWR("/api/manga/sources", fetcher, {
+    revalidateOnFocus: false,
+    dedupingInterval: 300000,
+  });
+
+  return {
+    sources: data || [],
+    isLoading,
+    error,
+  };
+}

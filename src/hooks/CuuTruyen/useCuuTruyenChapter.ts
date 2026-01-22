@@ -1,4 +1,4 @@
-import type { UPage, UChapter } from "@/types/manga";
+import type { UChapter, UPage } from "@/types/manga";
 import useSWR from "swr";
 export default function useCuuTruyenChapter(name: string | null) {
   const fetcher = (url: string) => fetch(url).then((res) => res.json());

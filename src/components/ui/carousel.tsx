@@ -1,29 +1,29 @@
-"use client"
-import { cn } from "@/lib/utils"
-import * as React from "react"
+"use client";
+import { cn } from "@/lib/utils";
+import * as React from "react";
 
 interface CarouselContextType {
-  goToPrevious: () => void
-  goToNext: () => void
-  isTransitioning: boolean
+  goToPrevious: () => void;
+  goToNext: () => void;
+  isTransitioning: boolean;
 }
 
-const CarouselContext = React.createContext<CarouselContextType | null>(null)
+const CarouselContext = React.createContext<CarouselContextType | null>(null);
 
 export function useCarousel() {
-  const context = React.useContext(CarouselContext)
+  const context = React.useContext(CarouselContext);
   if (!context) {
-    throw new Error("useCarousel must be used within a FadeCarousel")
+    throw new Error("useCarousel must be used within a FadeCarousel");
   }
-  return context
+  return context;
 }
 
 interface FadeCarouselProps {
-  children: React.ReactNode[]
-  className?: string
-  autoplay?: boolean
-  autoplayDelay?: number
-  onSlideChange?: (index: number) => void
+  children: React.ReactNode[];
+  className?: string;
+  autoplay?: boolean;
+  autoplayDelay?: number;
+  onSlideChange?: (index: number) => void;
 }
 
 export function FadeCarousel({
@@ -33,133 +33,158 @@ export function FadeCarousel({
   autoplayDelay = 5000,
   onSlideChange,
 }: FadeCarouselProps) {
-  const [currentIndex, setCurrentIndex] = React.useState(0)
-  const [isTransitioning, setIsTransitioning] = React.useState(false)
-  const autoplayRef = React.useRef<NodeJS.Timeout>(null)
+  const [currentIndex, setCurrentIndex] = React.useState(0);
+  const [isTransitioning, setIsTransitioning] = React.useState(false);
+  const autoplayRef = React.useRef<NodeJS.Timeout>(null);
 
-  const totalSlides = children.length
+  const totalSlides = children.length;
 
   const goToSlide = React.useCallback(
     (index: number) => {
-      if (isTransitioning) return
-      setIsTransitioning(true)
-      setCurrentIndex(index)
-      onSlideChange?.(index)
-      setTimeout(() => setIsTransitioning(false), 500)
+      if (isTransitioning) return;
+      setIsTransitioning(true);
+      setCurrentIndex(index);
+      onSlideChange?.(index);
+      setTimeout(() => setIsTransitioning(false), 500);
     },
     [isTransitioning, onSlideChange],
-  )
+  );
 
   const goToPrevious = React.useCallback(() => {
-    const prevIndex = currentIndex === 0 ? totalSlides - 1 : currentIndex - 1
-    goToSlide(prevIndex)
-  }, [currentIndex, totalSlides, goToSlide])
+    const prevIndex = currentIndex === 0 ? totalSlides - 1 : currentIndex - 1;
+    goToSlide(prevIndex);
+  }, [currentIndex, totalSlides, goToSlide]);
 
   const goToNext = React.useCallback(() => {
-    const nextIndex = currentIndex === totalSlides - 1 ? 0 : currentIndex + 1
-    goToSlide(nextIndex)
-  }, [currentIndex, totalSlides, goToSlide])
+    const nextIndex = currentIndex === totalSlides - 1 ? 0 : currentIndex + 1;
+    goToSlide(nextIndex);
+  }, [currentIndex, totalSlides, goToSlide]);
 
   // Autoplay functionality
   React.useEffect(() => {
-    if (!autoplay) return
+    if (!autoplay) return;
 
     const startAutoplay = () => {
-      autoplayRef.current = setInterval(goToNext, autoplayDelay)
-    }
+      autoplayRef.current = setInterval(goToNext, autoplayDelay);
+    };
 
     const stopAutoplay = () => {
       if (autoplayRef.current) {
-        clearInterval(autoplayRef.current)
+        clearInterval(autoplayRef.current);
       }
-    }
+    };
 
-    startAutoplay()
-    return stopAutoplay
-  }, [autoplay, autoplayDelay, goToNext])
+    startAutoplay();
+    return stopAutoplay;
+  }, [autoplay, autoplayDelay, goToNext]);
 
   // Keyboard navigation
   React.useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "ArrowLeft") {
-        event.preventDefault()
-        goToPrevious()
+        event.preventDefault();
+        goToPrevious();
       } else if (event.key === "ArrowRight") {
-        event.preventDefault()
-        goToNext()
+        event.preventDefault();
+        goToNext();
       }
-    }
+    };
 
-    window.addEventListener("keydown", handleKeyDown)
-    return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [goToPrevious, goToNext])
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [goToPrevious, goToNext]);
 
   // --- Swipe/Drag logic ---
   const dragState = React.useRef<{
-    startX: number | null
-    lastX: number | null
-    dragging: boolean
-    isTouch: boolean
-  }>({ startX: null, lastX: null, dragging: false, isTouch: false })
+    startX: number | null;
+    lastX: number | null;
+    dragging: boolean;
+    isTouch: boolean;
+  }>({ startX: null, lastX: null, dragging: false, isTouch: false });
 
   // Threshold (px) to trigger slide change
-  const SWIPE_THRESHOLD = 50
+  const SWIPE_THRESHOLD = 50;
 
   // Touch events
   const onTouchStart = (e: React.TouchEvent) => {
-    if (isTransitioning) return
+    if (isTransitioning) return;
     dragState.current = {
       startX: e.touches[0].clientX,
       lastX: e.touches[0].clientX,
       dragging: true,
       isTouch: true,
-    }
-  }
+    };
+  };
   const onTouchMove = (e: React.TouchEvent) => {
-    if (!dragState.current.dragging) return
-    dragState.current.lastX = e.touches[0].clientX
-  }
+    if (!dragState.current.dragging) return;
+    dragState.current.lastX = e.touches[0].clientX;
+  };
   const onTouchEnd = () => {
-    if (!dragState.current.dragging || dragState.current.startX === null || dragState.current.lastX === null) return
-    const deltaX = dragState.current.lastX - dragState.current.startX
+    if (
+      !dragState.current.dragging ||
+      dragState.current.startX === null ||
+      dragState.current.lastX === null
+    )
+      return;
+    const deltaX = dragState.current.lastX - dragState.current.startX;
     if (Math.abs(deltaX) > SWIPE_THRESHOLD) {
-      if (deltaX < 0) goToNext()
-      else goToPrevious()
+      if (deltaX < 0) goToNext();
+      else goToPrevious();
     }
-    dragState.current = { startX: null, lastX: null, dragging: false, isTouch: false }
-  }
+    dragState.current = {
+      startX: null,
+      lastX: null,
+      dragging: false,
+      isTouch: false,
+    };
+  };
 
   // Mouse events
   const onMouseDown = (e: React.MouseEvent) => {
-    if (isTransitioning) return
+    if (isTransitioning) return;
     dragState.current = {
       startX: e.clientX,
       lastX: e.clientX,
       dragging: true,
       isTouch: false,
-    }
+    };
     // Prevent image drag
-    e.preventDefault()
-  }
+    e.preventDefault();
+  };
   const onMouseMove = (e: React.MouseEvent) => {
-    if (!dragState.current.dragging) return
-    dragState.current.lastX = e.clientX
-  }
+    if (!dragState.current.dragging) return;
+    dragState.current.lastX = e.clientX;
+  };
   const onMouseUp = () => {
-    if (!dragState.current.dragging || dragState.current.startX === null || dragState.current.lastX === null) return
-    const deltaX = dragState.current.lastX - dragState.current.startX
+    if (
+      !dragState.current.dragging ||
+      dragState.current.startX === null ||
+      dragState.current.lastX === null
+    )
+      return;
+    const deltaX = dragState.current.lastX - dragState.current.startX;
     if (Math.abs(deltaX) > SWIPE_THRESHOLD) {
-      if (deltaX < 0) goToNext()
-      else goToPrevious()
+      if (deltaX < 0) goToNext();
+      else goToPrevious();
     }
-    dragState.current = { startX: null, lastX: null, dragging: false, isTouch: false }
-  }
+    dragState.current = {
+      startX: null,
+      lastX: null,
+      dragging: false,
+      isTouch: false,
+    };
+  };
   const onMouseLeave = () => {
     // If mouse leaves while dragging, reset
     if (dragState.current.dragging) {
-      dragState.current = { startX: null, lastX: null, dragging: false, isTouch: false }
+      dragState.current = {
+        startX: null,
+        lastX: null,
+        dragging: false,
+        isTouch: false,
+      };
     }
-  }
+  };
 
   const contextValue = React.useMemo(
     () => ({
@@ -168,7 +193,7 @@ export function FadeCarousel({
       isTransitioning,
     }),
     [goToPrevious, goToNext, isTransitioning],
-  )
+  );
 
   return (
     <CarouselContext.Provider value={contextValue}>
@@ -180,7 +205,7 @@ export function FadeCarousel({
         onMouseLeave={() => {
           onMouseLeave();
           if (autoplay) {
-            autoplayRef.current = setInterval(goToNext, autoplayDelay)
+            autoplayRef.current = setInterval(goToNext, autoplayDelay);
           }
         }}
         onTouchStart={onTouchStart}
@@ -188,7 +213,7 @@ export function FadeCarousel({
         onTouchEnd={onTouchEnd}
         onMouseEnter={() => {
           if (autoplayRef.current) {
-            clearInterval(autoplayRef.current)
+            clearInterval(autoplayRef.current);
           }
         }}
       >
@@ -215,7 +240,9 @@ export function FadeCarousel({
               disabled={isTransitioning}
               className={cn(
                 "h-2 rounded-full transition-all duration-300 ease-out",
-                index === currentIndex ? "w-8 bg-white" : "w-2 bg-white/50 hover:bg-white/70",
+                index === currentIndex
+                  ? "w-8 bg-white"
+                  : "w-2 bg-white/50 hover:bg-white/70",
               )}
               aria-label={`Go to slide ${index + 1}`}
             />
@@ -223,5 +250,5 @@ export function FadeCarousel({
         </div>
       </div>
     </CarouselContext.Provider>
-  )
+  );
 }

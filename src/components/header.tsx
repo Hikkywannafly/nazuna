@@ -44,7 +44,6 @@ const Header = () => {
   // }, []);
 
   return (
-
     <React.Fragment>
       <header
         className={`fixed top-0 left-0 z-[999] w-full bg-gradient-to-b from-black/60 via-black/40 to-transparent py-2 transition duration-500 ${isTop ? "bg-transparent" : "bg-[#5a0035]/20 backdrop-blur-sm"}`}
@@ -150,7 +149,7 @@ const Header = () => {
                 options={GENRES_COMICS}
                 show={true}
                 isMore={false}
-                onClose={() => { }}
+                onClose={() => {}}
               />
             </div>
             <div className="py-2">
@@ -161,7 +160,7 @@ const Header = () => {
                 options={RANKING_COMICS}
                 show={true}
                 isMore={false}
-                onClose={() => { }}
+                onClose={() => {}}
               />
             </div>
             <button
@@ -180,7 +179,6 @@ const Header = () => {
             </button>
           </nav>
           <div className="flex justify-center gap-4 pb-6">
-
             <HeaderSearch />
             {/* <HeaderUser /> */}
           </div>

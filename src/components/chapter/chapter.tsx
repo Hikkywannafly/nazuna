@@ -261,10 +261,11 @@ export const Chapter = memo(function Chapter(props: ChapterProps) {
   return (
     <div
       ref={readerRef}
-      className={`relative min-h-screen text-white ${settings.readingMode === "vertical"
-        ? "overflow-y-auto"
-        : "overflow-hidden"
-        }`}
+      className={`relative min-h-screen text-white ${
+        settings.readingMode === "vertical"
+          ? "overflow-y-auto"
+          : "overflow-hidden"
+      }`}
     >
       {/* Image Preloader */}
       <ImagePreloader source={source} />
@@ -289,7 +290,9 @@ export const Chapter = memo(function Chapter(props: ChapterProps) {
           <div className="pointer-events-auto absolute top-0 right-0 left-0 bg-gradient-to-b from-black/80 to-transparent p-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Link href={`/manga/${anilistId}/${chapters[0].name ? chapters[0].name : chapters[0].title}`}>
+                <Link
+                  href={`/manga/${anilistId}/${chapters[0].name ? chapters[0].name : chapters[0].title}`}
+                >
                   <Button
                     variant="ghost"
                     size="sm"
@@ -332,8 +335,8 @@ export const Chapter = memo(function Chapter(props: ChapterProps) {
             mangaId={mangaId}
             sourceId={source}
             currentChapterId={chapterId}
-          // nextChapter={props.nextChapter}
-          // prevChapter={props.prevChapter}
+            // nextChapter={props.nextChapter}
+            // prevChapter={props.prevChapter}
           />
 
           {/* Reader Controls for non-vertical modes */}
@@ -357,7 +360,7 @@ export const Chapter = memo(function Chapter(props: ChapterProps) {
       {/* Settings Dialog */}
       <ReaderSettings
         settings={settings}
-        onSettingsChange={() => { }}
+        onSettingsChange={() => {}}
         onClose={() => setShowSettings(false)}
         isOpen={showSettings}
       />

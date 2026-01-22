@@ -17,13 +17,8 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAnilist } from "@/context/useAnilist";
-// import useMediaDetails from "@/hooks/Anilist/useMediaDetail";
-// import { MediaType } from "@/types/anilist";
-import useCuuTruyenData from "@/hooks/CuuTruyen/useCuuTruyenData";
-import useHangTruyenData from "@/hooks/HangTruyen/useHangTruyenData";
-import useTruyenQQData from "@/hooks/TruyenQQ/useTruyenQQData";
+import { useMangaFromSource } from "@/hooks/useMangaSource";
 import type { Media } from "@/types/anilist";
-// import type { UPage } from "@/types/manga";
 import { numberWithCommas } from "@/utils";
 import { AspectRatio } from "@radix-ui/react-aspect-ratio";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
@@ -46,6 +41,13 @@ interface MangaProps {
   prefetchManga?: Media;
 }
 
+// Source IDs mapping
+const SOURCE_IDS = {
+  cuutruyen: "cuutruyen",
+  hangtruyen: "hangtruyen",
+  truyenqq: "truyenqq",
+} as const;
+
 export const Manga = memo(function Manga(props: MangaProps) {
   const { mangaId, prefetchManga } = props;
   const { mediaCache, setMedia } = useAnilist();
@@ -55,15 +57,14 @@ export const Manga = memo(function Manga(props: MangaProps) {
   const viTitles =
     manga.translations?.filter((t: any) => t.vi).map((t: any) => t.vi) ?? [];
 
-  const { data: cuuTruyenData, isLoading: cuuTruyenLoading } = useCuuTruyenData(
-    `${manga?.title?.userPreferred}` || `${manga?.title?.english}` || "",
-  );
-  const { data: truyenQQData, isLoading: truyenQQLoading } = useTruyenQQData(
-    manga?.title?.userPreferred || "",
-    viTitles[1] ? viTitles[1] : viTitles[0],
-  );
-  const { data: hangTruyenData, isLoading: hangTruyenLoading } = useHangTruyenData(
-    manga?.title?.userPreferred || ""
+  // Use new unified hooks with auto title matching
+  const { data: cuuTruyenData, isLoading: cuuTruyenLoading } =
+    useMangaFromSource(manga, SOURCE_IDS.cuutruyen);
+  const { data: hangTruyenData, isLoading: hangTruyenLoading } =
+    useMangaFromSource(manga, SOURCE_IDS.hangtruyen);
+  const { data: truyenQQData, isLoading: truyenQQLoading } = useMangaFromSource(
+    manga,
+    SOURCE_IDS.truyenqq,
   );
   // const [prefetchedChapters, setPrefetchedChapters] = useState<Record<string, UPage[]>>({});
 
@@ -128,16 +129,15 @@ export const Manga = memo(function Manga(props: MangaProps) {
           description: manga?.description || "",
           language: "en",
         },
-
         {
           label: "CuuTruyen",
           value: "cuutruyen",
-          description: cuuTruyenData.description || "",
+          description: cuuTruyenData?.description || "",
           loading: cuuTruyenLoading,
           language: "vi",
         },
         {
-          label: "TruyenQQ ",
+          label: "TruyenQQ",
           value: "truyenqq",
           description: truyenQQData?.description || "",
           loading: truyenQQLoading,
@@ -146,15 +146,14 @@ export const Manga = memo(function Manga(props: MangaProps) {
       ].filter((source) => source.description.trim() !== ""),
     [
       manga?.description,
-      cuuTruyenData.description,
+      cuuTruyenData?.description,
       cuuTruyenLoading,
-      truyenQQData?.description,
-      truyenQQLoading,
       hangTruyenData?.description,
       hangTruyenLoading,
+      truyenQQData?.description,
+      truyenQQLoading,
     ],
   );
-  // console.log("truyen test", truyenQQData.chapters, cuuTruyenData.chapters);
   const defaultDescriptionSource = useMemo(
     () => (descriptionSources.length > 0 ? descriptionSources[0].value : ""),
     [descriptionSources],
@@ -175,30 +174,29 @@ export const Manga = memo(function Manga(props: MangaProps) {
       {
         label: "Hang Truyen",
         value: "hangtruyen",
-        chapters: hangTruyenData.chapters || [],
+        chapters: hangTruyenData?.chapters || [],
         loading: hangTruyenLoading,
       },
       {
         label: "CuuTruyen",
         value: "cuutruyen",
-        chapters: cuuTruyenData.chapters || [],
+        chapters: cuuTruyenData?.chapters || [],
         loading: cuuTruyenLoading,
       },
       {
         label: "TruyenQQ",
         value: "truyenqq",
-        chapters: truyenQQData.chapters || [],
+        chapters: truyenQQData?.chapters || [],
         loading: truyenQQLoading,
       },
-
     ],
     [
-      cuuTruyenData.chapters,
+      cuuTruyenData?.chapters,
       cuuTruyenLoading,
-      truyenQQData.chapters,
-      truyenQQLoading,
-      hangTruyenData.chapters,
+      hangTruyenData?.chapters,
       hangTruyenLoading,
+      truyenQQData?.chapters,
+      truyenQQLoading,
     ],
   );
   const defaultChapterSource = useMemo(
