@@ -161,7 +161,7 @@
   }
 }
 
-.hover\\:animate-scroll:hover {
+.animate-scroll-on-hover:hover {
   animation: scroll 3s linear infinite;
 }
 

@@ -37,7 +37,7 @@ const ScrollingText = ({
 }: { text: string; className?: string }) => {
   return (
     <div className={`relative overflow-hidden ${className}`}>
-      <span className="block whitespace-nowrap transition-transform duration-1000 ease-linear hover:animate-scroll">
+      <span className="block animate-scroll-on-hover whitespace-nowrap transition-transform duration-1000 ease-linear">
         {text}
       </span>
     </div>
